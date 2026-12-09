@@ -49,7 +49,7 @@ public class SupplementalFilesCommand implements Callable<Integer> {
     @CommandLine.Option(names = {"-d", "--data"},
             description = "directory of hpo data (default: ${DEFAULT-VALUE})")
     private String dataDirectory = ".";
-    @CommandLine.Option(names = {"-o, --output"},
+    @CommandLine.Option(names = {"-o", "--output"},
             description = "path to output dir (default: ${DEFAULT-VALUE})")
     private String outputDirectory = ".";
 
