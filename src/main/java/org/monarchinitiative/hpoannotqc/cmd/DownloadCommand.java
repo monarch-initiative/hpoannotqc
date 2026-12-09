@@ -22,14 +22,13 @@ import picocli.CommandLine;
  *
  * <p>This command downloads essential files needed for HPO annotation processing:</p>
  * <ul>
- *   <li>HPO ontology file (hp.json)</li>
  *   <li>MedGen to MIM mappings (mim2gene_medgen)</li>
  *   <li>HGNC complete set (hgnc_complete_set.txt)</li>
  *   <li>Orphanet XML data files including disease definitions, inheritance patterns, and gene associations</li>
  * </ul>
  *
  * <p>The download process creates a data directory and retrieves the latest versions of these files
- * from their respective sources. Files can be optionally overwritten if they already exist.</p>
+ * from their respective sources. hp.json is not downloaded: the release supplies its own copy. Files can be optionally overwritten if they already exist.</p>
  *
  * @author <a href="mailto:manuel.holtgrewe@charite.de">Manuel Holtgrewe</a>
  * @author <a href="mailto:peter.robinson@jax.org">Peter Robinson</a>
@@ -100,8 +99,7 @@ public final class DownloadCommand implements Callable<Integer> {
         URL ORPHANET_INHERITANCE_XML_URL = URI.create(ORPHANET_INHERITANCE_XML_URL_PATH).toURL();
         URL ORPHANET_GENES_XML_URL = URI.create(ORPHANET_GENES_XML_URL_PATH).toURL();
         URL HGNC_COMPLETE_SET_URL = URI.create(HGNC_COMPLETE_SET_URL_PATH).toURL();
-        builder.hpoJson()
-                .medgene2MIM()
+        builder.medgene2MIM()
                 .custom(HGNC_COMPLETE_SET, HGNC_COMPLETE_SET_URL)
                 .custom(ORPHANET_XML, ORPHANET_XML_URL)
                 .custom(ORPHANET_INHERITANCE_XML, ORPHANET_INHERITANCE_XML_URL)
