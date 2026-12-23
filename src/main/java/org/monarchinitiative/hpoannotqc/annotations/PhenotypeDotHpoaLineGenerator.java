@@ -24,8 +24,14 @@ public class PhenotypeDotHpoaLineGenerator {
     private static final Logger LOGGER = LoggerFactory.getLogger(PhenotypeDotHpoaLineGenerator.class);
 
     private final Ontology ontology;
+    /** Number of entries that could not be converted to a line and were left out. */
+    private int skippedLineCount = 0;
     public PhenotypeDotHpoaLineGenerator(Ontology ontology) {
         this.ontology = ontology;
+    }
+
+    public int getSkippedLineCount() {
+        return skippedLineCount;
     }
 
     /**
@@ -157,6 +163,7 @@ public class PhenotypeDotHpoaLineGenerator {
             } catch (HpoAnnotQcException e) {
                 LOGGER.error("Failed to generate line for entry: {}", e.getMessage());
                 // Skip this entry and continue
+                skippedLineCount++;
             }
         }
 
