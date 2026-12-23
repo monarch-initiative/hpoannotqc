@@ -180,7 +180,7 @@ public class HpoAnnotationEntryValidator {
         for (String a : A) {
             try {
                 TermId tid = TermId.of(a);
-                if (!isValidModifier(tid, ontology) && !isValidPaceOfProgressionTerm(tid, ontology) && !isValidTemporalPatternTerm(tid, ontology) && isValidInheritanceModifierTerm(tid, ontology)) {
+                if (!isValidModifier(tid, ontology) && !isValidPaceOfProgressionTerm(tid, ontology) && !isValidTemporalPatternTerm(tid, ontology) && !isValidInheritanceModifierTerm(tid, ontology)) {
                     throw new HpoaEntryError(entry, String.format("Modifier id not in pace of progression, temporal, inheritance: %s", tid.getValue()));
                 }
             } catch (PhenolRuntimeException e) {
