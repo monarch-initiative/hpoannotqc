@@ -178,6 +178,11 @@ public class BigFileCommand implements Callable<Integer> {
             LOGGER.info("Writing output to: {}", outputFilePath);
             PhenotypeDotHpoaFileWriter.writeLines(allLines, outputFilePath);
 
+            if (lineGenerator.getSkippedLineCount() > 0) {
+                LOGGER.error("Skipped {} annotation entries that could not be converted to a line",
+                        lineGenerator.getSkippedLineCount());
+                return 1;
+            }
             LOGGER.info("Successfully generated phenotype.hpoa file");
             return 0;
 
