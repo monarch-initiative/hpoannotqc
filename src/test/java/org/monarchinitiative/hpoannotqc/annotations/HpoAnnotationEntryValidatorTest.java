@@ -432,10 +432,27 @@ class HpoAnnotationEntryValidatorTest {
     // ============================================================================
 
     // TODO: Test with null/empty modifier (should pass)
-    // TODO: Test with valid single modifier term
     // TODO: Test with valid multiple modifier terms (semicolon-separated)
-    // TODO: Test with invalid modifier term (not in valid modifier hierarchy)
     // TODO: Test with malformed modifier term ID
+
+    @Test
+    void testCheckModifierWithValidModifier() {
+        // Unilateral HP:0012833, a clinical modifier term
+        HpoAnnotationEntry entry = createEntryWithModifier("HP:0012833");
+        assertDoesNotThrow(() -> HpoAnnotationEntryValidator.performQualityControl(entry, ontology));
+    }
+
+    @Test
+    void testCheckModifierWithInvalidModifier() {
+        // Arachnodactyly HP:0001166 is a phenotypic abnormality, not a modifier
+        HpoAnnotationEntry entry = createEntryWithModifier("HP:0001166");
+
+        HpoaEntryError exception = assertThrows(HpoaEntryError.class, () -> {
+            HpoAnnotationEntryValidator.performQualityControl(entry, ontology);
+        });
+
+        assertTrue(exception.getMessage().contains("Modifier id not in"));
+    }
 
     // ============================================================================
     // Tests for performQualityControl() - Full validation
@@ -594,6 +611,28 @@ class HpoAnnotationEntryValidatorTest {
                 "",
                 "",
                 publication,
+                "TAS",
+                "HPO:probinson[2023-04-01]"
+        );
+    }
+
+    /**
+     * Creates an entry with a specific modifier value.
+     */
+    private HpoAnnotationEntry createEntryWithModifier(String modifier) {
+        return createEntryWithCustomFields(
+                "OMIM:600123",
+                "Test Disease",
+                "HP:0001166",
+                "Arachnodactyly",
+                "",
+                "",
+                "",
+                "",
+                "",
+                modifier,
+                "",
+                "PMID:12345678",
                 "TAS",
                 "HPO:probinson[2023-04-01]"
         );
