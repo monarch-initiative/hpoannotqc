@@ -181,28 +181,39 @@ public class HpoAnnotationModel {
    * we have 2/3 and 5/7 then we would merge this to 7/10. If one of the entries
    * is not n-of-m, then we will transform it as if the percentage or ontology
    * term
-   * represents 10 observations. If the field is empty, then we will assume it is
-   * 100%, i.e., 10/10
+   * represents 10 observations.
    *
-   * @param entrylist List of frequency strings
-   * @return merged frequency string
+   * <p>An empty field does not say how many individuals were examined. Therefore,
+   * it does not add any to the frequencies of the other entries. For instance, 0/10
+   * and an empty field are merged to 0/10. If only one entry has a frequency, then
+   * it is returned unchanged, and if none of them has one, then the merged frequency
+   * is empty, too.</p>
+   *
+   * @param entrylist List of annotation entries for the same HPO term
+   * @return merged frequency string, or an empty string if no entry has a frequency
    */
   private String mergeFrequencies(final List<HpoAnnotationEntry> entrylist) {
+    List<String> frequencies = new ArrayList<>();
+    for (HpoAnnotationEntry e : entrylist) {
+      String q = e.getFrequencyModifier();
+      if (q != null && !q.isEmpty()) {
+        frequencies.add(q);
+      }
+    }
+    if (frequencies.isEmpty()) {
+      return EMPTY_STRING; // none of the entries has a frequency
+    }
+
     int sum_of_numerators = 0;
     int sum_of_denominators = 0;
     final int DEFAULT_NUMBER_OF_OBSERVATIONS = 10;
 
-    for (HpoAnnotationEntry e : entrylist) {
-      String q = e.getFrequencyModifier();
+    for (String q : frequencies) {
       Matcher matcher = n_of_m_pattern.matcher(q);
       Matcher percentageMatcher = percentage_pattern.matcher(q);
       Matcher termMatcher = hpoTerm_pattern.matcher(q);
-      if (q.isEmpty()) {
-        // 1) No frequency entry available. Assume 100%, i.e., 10/10
-        sum_of_numerators += DEFAULT_NUMBER_OF_OBSERVATIONS;
-        sum_of_denominators += DEFAULT_NUMBER_OF_OBSERVATIONS;
-      } else if (matcher.matches()) {
-        // 2) The frequency string is of the form n/m
+      if (matcher.matches()) {
+        // The frequency string is of the form n/m
         String n_str = matcher.group(1);
         String m_str = matcher.group(2);
         // if we match the regex, the following "must" work.
@@ -228,6 +239,10 @@ public class HpoAnnotationModel {
         // should never happen but if it does we want to know right away
         throw new PhenolRuntimeException("Could not parse frequency entry: \"" + q + "\"");
       }
+    }
+    if (frequencies.size() == 1) {
+      // Return the original spelling only after the loop has validated it.
+      return frequencies.get(0);
     }
     return String.format("%d/%d", sum_of_numerators, sum_of_denominators);
   }
