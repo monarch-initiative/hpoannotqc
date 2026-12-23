@@ -274,6 +274,31 @@ class HpoAnnotationEntryTest {
         assertTrue(bigFileLine.contains("NOT"));
     }
 
+    @Test
+    void testToBigFileLineWithAltId() {
+        // HP:0004715 is an alt_id of HP:0000003 (Multicystic kidney dysplasia)
+        HpoAnnotationEntry entry = new HpoAnnotationEntry(
+                TermId.of("OMIM:600123"),
+                "Test Disease",
+                TermId.of("HP:0004715"),
+                "Test Phenotype",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "PMID:12345678",
+                "TAS",
+                "HPO:probinson[2023-04-01]"
+        );
+
+        String[] fields = entry.toBigFileLine(ontology).split("\t", -1);
+        assertEquals("HP:0000003", fields[3]);
+        assertEquals("P", fields[10]);
+    }
+
     // ============================================================================
     // Tests for fromLine() factory method
     // ============================================================================

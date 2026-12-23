@@ -288,24 +288,27 @@ public class HpoAnnotationEntry {
    * Converts this annotation entry to the format used in the large phenotype.hpoa file.
    *
    * <p>This method transforms the small file format into the big file format by reordering
-   * fields and computing the HPO aspect (category) for the phenotype term using the provided ontology.</p>
+   * fields and computing the HPO aspect (category) for the phenotype term using the provided ontology.
+   * An alt_id is written as its primary id.</p>
    *
    * @param ontology reference to the HPO ontology for aspect computation
    * @return tab-delimited line formatted for the phenotype.hpoa file
    */
   public String toBigFileLine(Ontology ontology) {
+    TermId primaryId = ontology.getPrimaryTermId(getPhenotypeId());
+    TermId phenotypeId = primaryId != null ? primaryId : getPhenotypeId();
     String[] elems = {
             getDiseaseId(), //DB_Object_ID
             getDiseaseName(), // DB_Name
             getNegation(), // Qualifier
-            getPhenotypeId().getValue(), // HPO_ID
+            phenotypeId.getValue(), // HPO_ID
             getPublication(), // DB_Reference
             getEvidenceCode(), // Evidence_Code
             getAgeOfOnsetId() != null ? getAgeOfOnsetId() : EMPTY_STRING, // Onset
             getFrequencyModifier() != null ? getFrequencyModifier() : EMPTY_STRING, // Frequency
             getSex(), // Sex
             getModifier(), // Modifier
-            getAspect(getPhenotypeId(), ontology), // Aspect
+            getAspect(phenotypeId, ontology), // Aspect
             getBiocuration() // Biocuration
     };
     return String.join("\t", elems);
