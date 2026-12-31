@@ -150,6 +150,15 @@ public class BigFileCommand implements Callable<Integer> {
             LOGGER.info("Removed {} Orphanet entries with unresolvable obsolete terms", obsoleteCount);
             LOGGER.info("Updated {} Orphanet disease models with obsolete term fixes", updateCount);
 
+            // Two terms that HPO has merged have the same id now, keep one entry for them
+            int duplicateCount = 0;
+            for (Map.Entry<TermId, HpoAnnotationModel> e : orphanetDiseaseMap.entrySet()) {
+                HpoAnnotationModel deduplicated = e.getValue().withHighestFrequencyPerTerm();
+                duplicateCount += e.getValue().getNumberOfAnnotations() - deduplicated.getNumberOfAnnotations();
+                e.setValue(deduplicated);
+            }
+            LOGGER.info("Removed {} duplicate Orphanet entries", duplicateCount);
+
             // 5. Merge inheritance data with Orphanet models
             int mergedCount = 0;
             for (TermId diseaseId : orphanetDiseaseMap.keySet()) {
