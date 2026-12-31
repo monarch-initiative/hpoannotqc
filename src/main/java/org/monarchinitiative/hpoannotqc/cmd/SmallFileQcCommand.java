@@ -123,8 +123,6 @@ public class SmallFileQcCommand implements Callable<Integer> {
 				if (updateObsolete && fileHasUpdates && invalidLine == 0){
 					HpoAnnotationModel updatedModel = new HpoAnnotationModel(model.getBasename(), processedEntries);
 					HpoAnnotationFileWriter.write(updatedModel, f);
-				} else if (invalidLine > 0){
-					System.exit(1);
 				}
 			} catch (IOException e) {
 				LOGGER.error("Error reading file {}: {}", f.getName(), e.getMessage());
@@ -134,6 +132,6 @@ public class SmallFileQcCommand implements Callable<Integer> {
 
 		LOGGER.info("Valid lines: {}; updateable lines: {} invalid lines: {}", validLine, updateableLine, invalidLine);
 
-		return null;
+		return invalidLine > 0 ? 1 : 0;
 	}
 }
