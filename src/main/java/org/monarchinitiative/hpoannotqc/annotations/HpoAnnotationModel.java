@@ -105,6 +105,32 @@ public class HpoAnnotationModel {
   }
 
   /**
+   * Creates a new model with one entry per HPO term, for Orphanet data.
+   *
+   * <p>Orphanet can annotate a disease with two HPO terms that HPO has since merged. After the ids are
+   * updated, both entries have the same term. The entry with the highest frequency is kept, in the place
+   * of the first one. A negated and a positive entry for the same term are both kept.</p>
+   *
+   * @return new HPO annotation model without duplicate terms
+   */
+  public HpoAnnotationModel withHighestFrequencyPerTerm() {
+    Map<List<String>, HpoAnnotationEntry> highest = new LinkedHashMap<>();
+    for (HpoAnnotationEntry entry : this.entryList) {
+      highest.merge(List.of(entry.getPhenotypeId().getValue(), entry.getNegation()), entry,
+              (a, b) -> orphanetFrequency(b) > orphanetFrequency(a) ? b : a);
+    }
+    return new HpoAnnotationModel(this.basename, new ArrayList<>(highest.values()));
+  }
+
+  /** Frequency of an Orphanet entry, which is an HPO frequency term or empty (negated entries). */
+  private static double orphanetFrequency(HpoAnnotationEntry entry) {
+    String frequency = entry.getFrequencyModifier();
+    if (frequency == null || frequency.isEmpty())
+      return 0;
+    return HpoFrequency.fromTermId(TermId.of(frequency)).frequency();
+  }
+
+  /**
    * Checks if this model represents OMIM data.
    *
    * @return true if the source is OMIM, false otherwise
