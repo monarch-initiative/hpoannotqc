@@ -135,6 +135,33 @@ class HpoAnnotationEntryValidatorTest {
         assertTrue(exception.getMessage().contains("Missing disease name"));
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"Immunodeficiency 135 ", " Immunodeficiency 135", "Immunodeficiency 135\u2003"})
+    void testCheckDbWithWhitespaceAroundDiseaseName(String diseaseName) {
+        HpoAnnotationEntry entry = createEntryWithCustomFields(
+                "OMIM:600123",
+                diseaseName,
+                "HP:0001166",
+                "Arachnodactyly",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "PMID:12345678",
+                "TAS",
+                "HPO:probinson[2023-04-01]"
+        );
+
+        HpoaEntryError exception = assertThrows(HpoaEntryError.class, () -> {
+            HpoAnnotationEntryValidator.performQualityControl(entry, ontology);
+        });
+
+        assertTrue(exception.getMessage().contains("starts or ends with whitespace"));
+    }
+
     // ============================================================================
     // Tests for checkEvidence() - Evidence code validation
     // ============================================================================
@@ -231,7 +258,13 @@ class HpoAnnotationEntryValidatorTest {
             "ORPHA:12345",
             "ISBN:1234567890",
             "ISBN-10:1234567890",
-            "ISBN-13:1234567890123"
+            "ISBN-13:1234567890123",
+            "ISBN-13:978-3-7945-2657-4",
+            "ISBN-10:0-8053-7171-X",
+            "PMID:19133692;PMID:12404101;PMID:20603595",
+            "ISBN-13:978-3-7945-2657-4;OMIM:194190",
+            "PMID:11739418;http://www.ncbi.nlm.nih.gov/bookshelf/br.fcgi?book=gene&part=lwd",
+            "https://example.com/paper;version=2"
     })
     void testCheckPublicationWithValidPrefixes(String publication) throws Exception {
         HpoAnnotationEntry entry = createEntryWithPublication(publication);
@@ -307,6 +340,28 @@ class HpoAnnotationEntryValidatorTest {
     @Test
     void testCheckPublicationWithColonOnly() {
         HpoAnnotationEntry entry = createEntryWithPublication("PMID:");
+
+        HpoaEntryError exception = assertThrows(HpoaEntryError.class, () -> {
+            HpoAnnotationEntryValidator.performQualityControl(entry, ontology);
+        });
+
+        assertTrue(exception.getMessage().contains("Malformed publication string"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "PMID:20037588P",
+            "OMIM:18417549",
+            "OMIM:23900",
+            "ORPHA:12a",
+            "ISBN-13:unknown",
+            "http:example.com",
+            "PMID:19133692;OMIM:23900",
+            "PMID:19133692;INVALID:1",
+            "PMID:19133692;"
+    })
+    void testCheckPublicationWithMalformedId(String publication) {
+        HpoAnnotationEntry entry = createEntryWithPublication(publication);
 
         HpoaEntryError exception = assertThrows(HpoaEntryError.class, () -> {
             HpoAnnotationEntryValidator.performQualityControl(entry, ontology);
