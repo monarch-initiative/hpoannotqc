@@ -12,8 +12,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.EnumSet;
+import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -27,8 +27,25 @@ public class HpoAnnotationEntryValidator {
     private static final EnumSet<EvidenceCode> EVIDENCE_CODES = EnumSet.of(EvidenceCode.IEA, EvidenceCode.TAS,
             EvidenceCode.PCS);
 
-    private static final Set<String> VALID_CITATION_PREFIXES = Set.of("PMID", "OMIM", "http", "https", "DECIPHER",
-    "ORPHA", "ISBN", "ISBN-10", "ISBN-13");
+    private static final Pattern NUMBER = Pattern.compile("\\d+");
+    private static final Pattern ISBN = Pattern.compile("[\\d-]+X?");
+    private static final Pattern URL_WITHOUT_SCHEME = Pattern.compile("//\\S+");
+
+    /** Valid citation prefixes, each with the pattern of the text after the colon. */
+    private static final Map<String, Pattern> CITATION_PATTERNS = Map.of(
+            "PMID", NUMBER,
+            "OMIM", Pattern.compile("\\d{6}"),
+            "ORPHA", NUMBER,
+            "DECIPHER", NUMBER,
+            "ISBN", ISBN,
+            "ISBN-10", ISBN,
+            "ISBN-13", ISBN,
+            "http", URL_WITHOUT_SCHEME,
+            "https", URL_WITHOUT_SCHEME);
+
+    /** A semicolon separates two citations only if a citation prefix follows, because a URL can contain one. */
+    private static final Pattern CITATION_SEPARATOR = Pattern.compile(
+            ";(?=(" + String.join("|", CITATION_PATTERNS.keySet()) + "):)");
 
     public static void performQualityControl(HpoAnnotationEntry entry, Ontology ontology)
             throws HpoaEntryError, ObsoleteTermError, ObsoleteAspectError, PhenolRuntimeException {
@@ -54,6 +71,9 @@ public class HpoAnnotationEntryValidator {
         String name = entry.getDiseaseName();
         if (name == null || name.isEmpty()) {
             throw new HpoaEntryError(entry, "Missing disease name.");
+        }
+        if (!name.equals(name.strip())) {
+            throw new HpoaEntryError(entry, String.format("Disease name starts or ends with whitespace: \"%s\"", name));
         }
     }
 
@@ -204,13 +224,15 @@ public class HpoAnnotationEntryValidator {
         if (pub.contains(" ")) {
             throw new HpoaEntryError(entry, String.format("Malformed citation id (contains space): \"%s\"", pub));
         }
-        String prefix = pub.substring(0, index);
-        if (!VALID_CITATION_PREFIXES.contains(prefix)) {
-            throw new HpoaEntryError(entry, String.format("Did not recognize publication prefix: \"%s\" ", pub));
-        }
-        int len = pub.length();
-        if (len - index < 2) {
-            throw new HpoaEntryError(entry, String.format("Malformed publication string: \"%s\" ", pub));
+        for (String citation : CITATION_SEPARATOR.split(pub)) {
+            String[] parts = citation.split(":", 2);
+            Pattern pattern = CITATION_PATTERNS.get(parts[0]);
+            if (pattern == null) {
+                throw new HpoaEntryError(entry, String.format("Did not recognize publication prefix: \"%s\" ", pub));
+            }
+            if (parts.length < 2 || !pattern.matcher(parts[1]).matches()) {
+                throw new HpoaEntryError(entry, String.format("Malformed publication string: \"%s\" ", pub));
+            }
         }
     }
 
