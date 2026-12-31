@@ -224,6 +224,10 @@ public class SupplementalFilesCommand implements Callable<Integer> {
      Map<TermId, Map<TermId, HpoAnnotationLine>> generatePhenotypeToDisease(HpoaDiseaseDataContainer diseaseData) {
         Map<TermId, Map<TermId, HpoAnnotationLine>> phenotypeToDisease = new HashMap<>();
         diseaseData.stream().forEach(disease -> disease.annotationLines().forEach(phenotype -> {
+            // A negated (NOT) line means that the disease does not have the phenotype
+            if (phenotype.isNegated()) {
+                return;
+            }
             TermId hpoId = phenotype.id();
             phenotypeToDisease.computeIfAbsent(hpoId, (k) -> new HashMap<>()).put(disease.id(), phenotype);
         }));
