@@ -81,6 +81,13 @@ class SupplementalFilesCommandTest {
         assertEquals(List.of(), rowsWith(phenotypeToGenes, "HP:0000707"));
     }
 
+    @Test
+    void ancestorTermHasTheDiseasesOfAllDescendants() {
+        String term = "HP:0001626\tAbnormality of the cardiovascular system\t4000\tLMNA\t";
+        assertEquals(List.of(term + "OMIM:115200", term + "OMIM:176670"),
+                rowsWith(phenotypeToGenes, "HP:0001626"));
+    }
+
     private static List<String> rowsWith(List<String> lines, String termId) {
         return lines.stream()
                 .filter(line -> List.of(line.split("\t")).contains(termId))

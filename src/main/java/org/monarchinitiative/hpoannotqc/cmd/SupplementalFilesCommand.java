@@ -18,9 +18,6 @@ import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.util.*;
 import java.util.concurrent.Callable;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.function.Function;
-import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 /**
@@ -104,29 +101,33 @@ public class SupplementalFilesCommand implements Callable<Integer> {
                 if(phenotypeLabel.isEmpty()) {
                     throw new RuntimeException(String.format("Can not find label for phenotype id %s.", phenotype));
                 }
-                // Get all the children genes and unique them
+                // Get the gene annotations of the term and all its descendants, sorted by gene
                 // Filter out genes with no symbol
                 List<HpoGeneAnnotation> annotations = children.stream()
                         .flatMap(termId -> phenotypeToGene.getOrDefault(termId, Collections.emptyList()).stream())
-                        .filter(distinctByKey(HpoGeneAnnotation::getEntrezGeneId))
                         .filter(g -> !g.getEntrezGeneSymbol().equals("-"))
-                        .sorted(Comparator.comparing(HpoGeneAnnotation::id)).collect(Collectors.toList());
+                        .sorted(Comparator.comparing(HpoGeneAnnotation::getEntrezGeneId).thenComparing(HpoGeneAnnotation::id))
+                        .collect(Collectors.toList());
+                // A disease can be annotated to several descendants, the set keeps each row once
+                Set<String> rows = new LinkedHashSet<>();
                 for (HpoGeneAnnotation annotation: annotations) {
-
-                    try {
-                        for (TermId diseaseId: intersecting_annotations(annotation.id(), annotation.getItemId())) {
-                            writer.write(String.join("\t",
-                                    phenotype.toString(),
-                                    phenotypeLabel.get(),
-                                    String.valueOf(annotation.getEntrezGeneId()),
-                                    annotation.getEntrezGeneSymbol(),
-                                    diseaseId.toString()
-                            ));
-                            writer.newLine();
-                        }
-                    } catch (IOException e) {
-                        throw new PhenolRuntimeException(e);
+                    for (TermId diseaseId: intersecting_annotations(annotation.id(), annotation.getItemId())) {
+                        rows.add(String.join("\t",
+                                phenotype.toString(),
+                                phenotypeLabel.get(),
+                                String.valueOf(annotation.getEntrezGeneId()),
+                                annotation.getEntrezGeneSymbol(),
+                                diseaseId.toString()
+                        ));
                     }
+                }
+                try {
+                    for (String row: rows) {
+                        writer.write(row);
+                        writer.newLine();
+                    }
+                } catch (IOException e) {
+                    throw new PhenolRuntimeException(e);
                 }
             });
             writer.flush();
@@ -193,12 +194,6 @@ public class SupplementalFilesCommand implements Callable<Integer> {
             writer.flush();
         }
         return 0;
-    }
-
-    public static <T> Predicate<T> distinctByKey(Function<? super T, ?> keyExtractor) {
-
-        Map<Object, Boolean> seen = new ConcurrentHashMap<>();
-        return t -> seen.putIfAbsent(keyExtractor.apply(t), Boolean.TRUE) == null;
     }
 
     Collection<TermId> intersecting_annotations(TermId phenotype_id, TermId gene_id) {
